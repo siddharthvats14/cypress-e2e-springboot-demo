@@ -327,4 +327,21 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error deleting user: " + e.getMessage());
         }
     }
+
+    @GetMapping("/user-service/check-username")
+    public ResponseEntity<Boolean> checkUsername(@RequestParam String username) {
+        try {
+            // Read all users from the CSV file
+            List<UserDTO> users = UserCsvReader.readUsersFromCsv("src/main/resources/user.csv");
+            
+            // Check if the username exists
+            boolean usernameExists = users.stream()
+                                      .anyMatch(user -> user.getLoginName().trim().equalsIgnoreCase(username.trim()));
+            
+            return ResponseEntity.ok(usernameExists);
+        } catch (IOException e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(false);
+        }
+    }
 }

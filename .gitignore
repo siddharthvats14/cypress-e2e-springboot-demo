@@ -1,1 +1,19 @@
-/.metadata/
+# Maven build outputs
+target/
+*.jar
+*.war
+*.class
+
+# Node / Cypress
+node_modules/
+cypress/videos/
+cypress/screenshots/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db

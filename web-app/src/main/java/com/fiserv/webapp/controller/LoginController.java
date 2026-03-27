@@ -26,11 +26,20 @@ public class LoginController {
     public String processLogin(@RequestParam String username, @RequestParam String password, Model model) {
         try {
             String gatewayBaseUrl = "http://localhost:8087";
+            String userCheckUrl = gatewayBaseUrl + "/user-service/check-username?username=" + username;
+
+            // Check if username exists
+            Boolean usernameExists = restTemplate.getForObject(userCheckUrl, Boolean.class);
+            if (usernameExists == null || !usernameExists) {
+                model.addAttribute("error", "Username doesn't exist");
+                return "login";
+            }
+
+            // Existing login logic
             String userUrl = gatewayBaseUrl + "/user-service/login?loginName=" + username + "&password=" + password;
-            
             org.springframework.http.ResponseEntity<java.util.LinkedHashMap> response = restTemplate.getForEntity(userUrl, java.util.LinkedHashMap.class);
             int statusCode = response.getStatusCodeValue();
-            java.util.LinkedHashMap<String, Object> user = (java.util.LinkedHashMap<String, Object>) response.getBody(); // Safe cast for map response
+            java.util.LinkedHashMap<String, Object> user = (java.util.LinkedHashMap<String, Object>) response.getBody();
             java.util.LinkedHashMap<String, Object> userObj = null;
             if (statusCode == 200 && user != null) {
                 userObj = (java.util.LinkedHashMap<String, Object>) user.get("user");
@@ -143,10 +152,10 @@ public class LoginController {
                 return "login";
             }
         } catch (org.springframework.web.client.HttpClientErrorException ex) {
-            // Handle HTTP error responses from user-service
-            if (ex.getStatusCode().value() == 401 || ex.getStatusCode().value() == 423) {
+            if (ex.getStatusCode().value() == 404) {
+                model.addAttribute("error", "Username doesn't exist");
+            } else if (ex.getStatusCode().value() == 401 || ex.getStatusCode().value() == 423) {
                 try {
-                    // Parse the error response body
                     com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
                     java.util.Map<String, String> errorBody = mapper.readValue(ex.getResponseBodyAsString(), java.util.Map.class);
                     if (errorBody.containsKey("error")) {
